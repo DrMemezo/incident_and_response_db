@@ -146,7 +146,7 @@ class FWCaseRequests(QMainWindow):
     # Internal helpers
     # ------------------------------------------------------------------
 
-    def _on_filter_changed(self, _text: str) -> None:
+    def _on_filter_changed(self) -> None:
         """Slot: re-filter the table when the user picks another option."""
         self.apply_status_filter(self.current_filter())
 
@@ -181,6 +181,7 @@ def main() -> None:
 
     # Demo data. Try the "All requests / Pending / Accepted / Rejected"
     # combo box to see the filtering in action.
+    window.back_requested.connect(lambda: print("Back Requested"))
     window.populate_table([
         CaseRequest("New case", "Night Heron", "Today, 02:20", PENDING),
         CaseRequest("Case change", "Blue Harbor (v2.1)", "Today, 10:42", PENDING),
