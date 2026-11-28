@@ -263,23 +263,18 @@ QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSp
            </widget>
           </item>
           <item>
-           <widget class="QComboBox" name="cmbCase">
+           <layout class="QHBoxLayout" name="horizontalLayout">
             <item>
-             <property name="text">
-              <string>—</string>
-             </property>
+             <widget class="QListWidget" name="lstLinkedCases"/>
             </item>
             <item>
-             <property name="text">
-              <string>0005  ·  Blue Harbor</string>
-             </property>
+             <widget class="QPushButton" name="btnLinkCase">
+              <property name="text">
+               <string>Link Case</string>
+              </property>
+             </widget>
             </item>
-            <item>
-             <property name="text">
-              <string>0009  ·  Paper Lantern</string>
-             </property>
-            </item>
-           </widget>
+           </layout>
           </item>
          </layout>
         </item>
@@ -425,7 +420,7 @@ QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSp
             <number>0</number>
            </property>
            <item>
-            <widget class="QLabel" name="qlabel_281">
+            <widget class="QLabel" name="lblPhoto">
              <property name="text">
               <string>No image</string>
              </property>
