@@ -70,6 +70,7 @@ class ArrestData:
     front_photo: bytes
     side_photo: bytes
     linked_case_ids: List[int] = field(default_factory=list)
+    linked_suspect_ids: List[int] = field(default_factory=list)
 
 
 @dataclass
