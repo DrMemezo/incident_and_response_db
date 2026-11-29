@@ -189,7 +189,7 @@ class LinkCase(QMainWindow):
 
         ``data_col`` is the column whose cell holds the hidden data.
         """
-        rows = table.selectionModel().selectedRows()
+        rows = table.selectionModel().selectedRows() #type:ignore
         if not rows:
             return None
         item = table.item(rows[0].row(), data_col)
