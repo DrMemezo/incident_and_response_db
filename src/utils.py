@@ -18,6 +18,9 @@ REJECTED = "Rejected"
 PENDING = "Pending"
 
 CHIEF = "Chief"
+DETECTIVE = "Detective"
+FIELDWORKER = "Fieldworker"
+WARDEN = "Warden"
 
 def get_pass_hash(password:str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()

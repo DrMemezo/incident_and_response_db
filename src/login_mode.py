@@ -59,6 +59,8 @@ class LoginMode(Mode):
         elif status == REJECTED:
             self.register_denied_view.set_message("Your application was rejected.")
             self.show(self.register_denied_view)
+            delete_denied_registration(name, passw) 
+            # rejected entry is removed so they can reapply
 
         else:
             result = get_staff_info(name, passw)
