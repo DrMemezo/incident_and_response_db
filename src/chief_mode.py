@@ -5,6 +5,13 @@ from PyQt6.QtCore import pyqtSignal
 
 from views.dashboard_chief import ChiefDashboardWindow
 from views.appoint import AppointWindow
+from views.view_cases import ViewCases
+from views.case_details import CaseDetails
+from views.create_suspect import CreateSuspect
+from views.requests_inbox import RequestsInbox
+from views.review_case_requests import ReviewCaseRequest
+from views.assign_case import AssignCase
+from views.resolve_case import ResolveCase
 
 from src.database.chiefFunc import *
 from datetime import datetime
@@ -23,6 +30,16 @@ class ChiefMode(Mode):
         self._update_dash()
 
         self.appoint_view : AppointWindow = self.add_view(AppointWindow()) # type:ignore
+        self.view_cases_view : ViewCases = self.add_view(ViewCases()) # type:ignore
+        self.case_details_view : CaseDetails = self.add_view(CaseDetails()) # type:ignore
+        self.create_suspect_view : CreateSuspect = self.add_view(CreateSuspect()) # type:ignore
+        self.requests_inbox_view : RequestsInbox = self.add_view(RequestsInbox()) # type:ignore
+        self.review_case_request_view : ReviewCaseRequest = self.add_view(ReviewCaseRequest()) # type:ignore
+        self.assign_case_view : AssignCase = self.add_view(AssignCase()) # type:ignore
+        self.resolve_case_view : ResolveCase = self.add_view(ResolveCase()) # type:ignore
+
+        # Where the case details "Back" button goes. Set each time a case is opened.
+        self.case_return = self._to_dash
 
         self._connect_slots()
 
@@ -34,13 +51,43 @@ class ChiefMode(Mode):
         self.dashboard_view.set_pending_applications(len(self.applications))
 
     def _connect_slots(self):
-        # in cheif mode
+        # Dashboard buttons
         self.dashboard_view.appoint_staff_requested.connect(self._to_appoint)
+        self.dashboard_view.view_cases_requested.connect(self._to_view_cases)
+        self.dashboard_view.open_case_requested.connect(self._to_open_case)
+        self.dashboard_view.create_suspect_requested.connect(self._to_create_suspect)
+        self.dashboard_view.review_requests_requested.connect(self._to_requests_inbox)
+        self.dashboard_view.assign_case_requested.connect(self._to_assign_case)
+        self.dashboard_view.close_case_requested.connect(self._to_resolve_case)
 
+        # Appoint staff screen
         self.appoint_view.back_requested.connect(self._to_dash)
         self.appoint_view.application_accepted.connect(lambda n, r: self._accept_staff(n, r))
         self.appoint_view.application_rejected.connect(lambda n, r: self._reject_staff(n, r))
-        # self.appoint_view.application_rejected.connect(self.
+
+        # View cases and case details
+        self.view_cases_view.back_requested.connect(self._to_dash)
+        self.view_cases_view.see_case_details_requested.connect(self._to_view_case_details)
+        self.case_details_view.back_requested.connect(lambda: self.case_return())
+
+        # Create suspect
+        self.create_suspect_view.cancel_requested.connect(self._to_dash)
+        self.create_suspect_view.submit_requested.connect(self._save_suspect)
+
+        # Requests inbox and case request review
+        self.requests_inbox_view.back_requested.connect(self._to_dash)
+        self.requests_inbox_view.review_requested.connect(self._to_review_case_request)
+        self.review_case_request_view.back_requested.connect(self._to_requests_inbox)
+        self.review_case_request_view.decline_requested.connect(self._to_requests_inbox)
+        self.review_case_request_view.accept_case_requested.connect(self._accept_case_request)
+
+        # Assign case
+        self.assign_case_view.back_requested.connect(self._to_dash)
+        self.assign_case_view.assign_requested.connect(self._assign_case)
+
+        # Resolve (close) case
+        self.resolve_case_view.cancel_requested.connect(self._to_dash)
+        self.resolve_case_view.resolve_requested.connect(self._resolve_case)
 
         self.dashboard_view.logout_requested.connect(
             lambda : self.finished.emit(None)
@@ -67,3 +114,52 @@ class ChiefMode(Mode):
             reqs_with_date
         )
         self.show(self.appoint_view)
+
+    def _to_view_cases(self):
+        # TODO: Fill the case list from the database
+        self.show(self.view_cases_view)
+
+    def _to_view_case_details(self, case):
+        # Opened from the case list, so Back returns to the list.
+        self.case_return = self._to_view_cases
+        self.case_details_view.set_editable(False)
+        self.show(self.case_details_view)
+
+    def _to_open_case(self):
+        # Opened from the dashboard, so Back returns to the dashboard.
+        self.case_return = self._to_dash
+        self.case_details_view.set_editable(True)
+        self.show(self.case_details_view)
+
+    def _to_create_suspect(self):
+        self.show(self.create_suspect_view)
+
+    def _save_suspect(self, data):
+        # TODO: Save the suspect to the database
+        self._to_dash()
+
+    def _to_requests_inbox(self):
+        # TODO: Fill the inbox from the database
+        self.show(self.requests_inbox_view)
+
+    def _to_review_case_request(self, row):
+        # TODO: Fill the review screen with the request's details
+        self.show(self.review_case_request_view)
+
+    def _accept_case_request(self, case_id, version):
+        # TODO: Save the accepted case request to the database
+        self._to_requests_inbox()
+
+    def _to_assign_case(self):
+        self.show(self.assign_case_view)
+
+    def _assign_case(self, detective):
+        # TODO: Save the assignment to the database
+        self._to_dash()
+
+    def _to_resolve_case(self):
+        self.show(self.resolve_case_view)
+
+    def _resolve_case(self, incident_id, summary):
+        # TODO: Close the case in the database
+        self._to_dash()
