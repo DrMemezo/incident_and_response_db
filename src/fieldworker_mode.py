@@ -1,0 +1,84 @@
+from PyQt6.QtWidgets import QStackedWidget
+
+from src.mode_base import Mode
+
+from views.dashboard_FW import FieldworkerDashboardWindow
+from views.view_cases import ViewCases
+from views.case_details import CaseDetails
+from views.create_suspect import CreateSuspect
+from views.case_requests import FWCaseRequests
+
+
+class FieldworkerMode(Mode):
+
+    def __init__(self, stack: QStackedWidget, name: str, s_id: int):
+        super().__init__(stack)
+        self.name = name
+        self.id = s_id
+
+    def start(self):
+        self.dashboard_view: FieldworkerDashboardWindow = self.add_view(FieldworkerDashboardWindow()) # type:ignore
+        self.dashboard_view.set_staff_id(self.id)
+        self.dashboard_view.set_staff_name(self.name)
+        self.dashboard_view.set_open_requests(0)  #count this staff member's open requests
+
+        self.view_cases_view: ViewCases = self.add_view(ViewCases()) # type:ignore
+        self.case_details_view: CaseDetails = self.add_view(CaseDetails()) # type:ignore
+        self.create_suspect_view: CreateSuspect = self.add_view(CreateSuspect()) # type:ignore
+        self.case_requests_view: FWCaseRequests = self.add_view(FWCaseRequests()) # type:ignore
+
+        self.case_return = self._to_dash
+
+        self._connect_slots()
+
+        self._to_dash()
+
+    def _connect_slots(self):
+        # Dashboard buttons
+        self.dashboard_view.view_cases_requested.connect(self._to_view_cases)
+        self.dashboard_view.rqst_open_case_requested.connect(self._to_request_open_case)
+        self.dashboard_view.rqst_create_suspect_requested.connect(self._to_create_suspect)
+        self.dashboard_view.view_requests_requested.connect(self._to_case_requests)
+        self.dashboard_view.logout_requested.connect(lambda: self.finished.emit(None))
+
+        # View cases and case details
+        self.view_cases_view.back_requested.connect(self._to_dash)
+        self.view_cases_view.see_case_details_requested.connect(self._to_view_case_details)
+        self.case_details_view.back_requested.connect(lambda: self.case_return())
+
+        # Create suspect
+        self.create_suspect_view.cancel_requested.connect(self._to_dash)
+        self.create_suspect_view.submit_requested.connect(self._save_suspect)
+
+        # Own requests
+        self.case_requests_view.back_requested.connect(self._to_dash)
+
+    def _to_dash(self):
+        self.show(self.dashboard_view)
+
+    def _to_view_cases(self):
+        #Fill the case list from the database
+        self.show(self.view_cases_view)
+
+    def _to_view_case_details(self, case):
+        self.case_return = self._to_view_cases
+        self.case_details_view.set_editable(False)
+        self.show(self.case_details_view)
+
+    def _to_request_open_case(self):
+        #Submit this as a request for the chief to review
+        self.case_return = self._to_dash
+        self.case_details_view.set_editable(True)
+        self.show(self.case_details_view)
+
+    def _to_create_suspect(self):
+        self.show(self.create_suspect_view)
+
+    def _save_suspect(self, data):
+        #Submit this suspect as a request for the chief to review
+        self._to_dash()
+
+    def _to_case_requests(self):
+        #Fill the list with this staff member's requests
+        self.show(self.case_requests_view)
+
