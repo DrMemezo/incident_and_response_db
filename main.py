@@ -36,7 +36,7 @@ class MainWindow(QMainWindow):
             raise NotImplementedError(result["title"])
         self.enter_mode(mode_cls, self._after_logout, name=result["name"], s_id=result["s_id"])
         
-    # TODO: Fix logout
+    #Fix logout
     def _after_logout(self, *args, **kwargs):
         self.enter_mode(LoginMode, self._after_login)
 
