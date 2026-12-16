@@ -51,6 +51,12 @@ class RequestsInbox(QMainWindow):
         uic.loadUi(UI_FILE, self) # type: ignore
 
         self.setWindowTitle("Asche Yiu Police Department - Pending Requests")
+
+        # Remove the design-time sample rows from every tab.
+        for table in self._tables():
+            table.clearContents()
+            table.setRowCount(0)
+
         self._connect_signals()
         self._update_review_button()
 

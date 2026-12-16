@@ -1,3 +1,5 @@
+import datetime as dt
+
 from PyQt6.QtWidgets import QStackedWidget
 
 from src.mode_base import Mode
@@ -12,6 +14,7 @@ from views.requests_inbox import RequestsInbox
 from views.review_case_requests import ReviewCaseRequest
 from views.assign_case import AssignCase
 from views.resolve_case import ResolveCase
+from views.edit_case import CaseEdit, CaseMode
 
 from src.database.chiefFunc import *
 from datetime import datetime
@@ -37,6 +40,7 @@ class ChiefMode(Mode):
         self.review_case_request_view : ReviewCaseRequest = self.add_view(ReviewCaseRequest()) # type:ignore
         self.assign_case_view : AssignCase = self.add_view(AssignCase()) # type:ignore
         self.resolve_case_view : ResolveCase = self.add_view(ResolveCase()) # type:ignore
+        self.edit_case_view : CaseEdit = self.add_view(CaseEdit()) # type:ignore
 
         # Where the case details "Back" button goes. Set each time a case is opened.
         self.case_return = self._to_dash
@@ -69,6 +73,11 @@ class ChiefMode(Mode):
         self.view_cases_view.back_requested.connect(self._to_dash)
         self.view_cases_view.see_case_details_requested.connect(self._to_view_case_details)
         self.case_details_view.back_requested.connect(lambda: self.case_return())
+
+        # Open or edit a case
+        self.edit_case_view.cancel_requested.connect(lambda: self.case_return())
+        self.edit_case_view.submit_requested.connect(self._save_case)
+        self.view_cases_view.edit_case_requested.connect(self._to_edit_case)
 
         # Create suspect
         self.create_suspect_view.cancel_requested.connect(self._to_dash)
@@ -108,30 +117,47 @@ class ChiefMode(Mode):
     def _to_appoint(self):
         # TODO: Set appoint rows here
         # TODO: Add dates
-        reqs_with_date = [(n, r, "placeholder") 
-                            for (n, r) in self.applications]
+        reqs_with_date = [(n, r, c if c else "Unknown")
+                            for (n, r, c) in self.applications]
         self.appoint_view.set_applications(
             reqs_with_date
         )
         self.show(self.appoint_view)
 
     def _to_view_cases(self):
-        # TODO: Fill the case list from the database
+        self.view_cases_view.set_cases([])  # TODO: pass the real case rows from the database
         self.show(self.view_cases_view)
 
     def _to_view_case_details(self, case):
         # Opened from the case list, so Back returns to the list.
         self.case_return = self._to_view_cases
+        self.case_details_view.clear_case()  # TODO: fill with the selected case
         self.case_details_view.set_editable(False)
         self.show(self.case_details_view)
 
     def _to_open_case(self):
+        # Opening a new case uses the edit screen in Open mode.
         # Opened from the dashboard, so Back returns to the dashboard.
         self.case_return = self._to_dash
-        self.case_details_view.set_editable(True)
-        self.show(self.case_details_view)
+        self.edit_case_view.set_mode(CaseMode.OPEN)
+        self.edit_case_view.set_case_info("", "", dt.datetime.now())
+        self.edit_case_view.set_case_files([])
+        self.edit_case_view.set_version_info(None)
+        self.show(self.edit_case_view)
+
+    def _to_edit_case(self, case):
+        # Editing an existing case uses the edit screen in Edit mode.
+        self.case_return = self._to_view_cases
+        self.edit_case_view.set_mode(CaseMode.EDIT)
+        # TODO: fill codename, time, files and version from the selected case
+        self.show(self.edit_case_view)
+
+    def _save_case(self, data):
+        # TODO: Save the case (open or edit) to the database
+        self._to_dash()
 
     def _to_create_suspect(self):
+        self.create_suspect_view.clear_form()
         self.show(self.create_suspect_view)
 
     def _save_suspect(self, data):
@@ -143,7 +169,7 @@ class ChiefMode(Mode):
         self.show(self.requests_inbox_view)
 
     def _to_review_case_request(self, row):
-        # TODO: Fill the review screen with the request's details
+        self.review_case_request_view.clear_request()  # TODO: fill with the selected request
         self.show(self.review_case_request_view)
 
     def _accept_case_request(self, case_id, version):

@@ -1,3 +1,5 @@
+import datetime as dt
+
 from PyQt6.QtWidgets import QStackedWidget
 
 from src.mode_base import Mode
@@ -7,6 +9,7 @@ from views.view_cases import ViewCases
 from views.case_details import CaseDetails
 from views.create_suspect import CreateSuspect
 from views.review_case_requests import ReviewCaseRequest
+from views.edit_case import CaseEdit, CaseMode
 
 
 class DetectiveMode(Mode):
@@ -20,12 +23,13 @@ class DetectiveMode(Mode):
         self.dashboard_view: DetectiveDashboardWindow = self.add_view(DetectiveDashboardWindow()) # type:ignore
         self.dashboard_view.set_staff_id(self.id)
         self.dashboard_view.set_staff_name(self.name)
-        self.dashboard_view.set_current_case([])  #the cases assigned to this detective
+        self.dashboard_view.set_current_case([])  # TODO: the cases assigned to this detective
 
         self.view_cases_view: ViewCases = self.add_view(ViewCases()) # type:ignore
         self.case_details_view: CaseDetails = self.add_view(CaseDetails()) # type:ignore
         self.create_suspect_view: CreateSuspect = self.add_view(CreateSuspect()) # type:ignore
         self.review_case_request_view: ReviewCaseRequest = self.add_view(ReviewCaseRequest()) # type:ignore
+        self.edit_case_view: CaseEdit = self.add_view(CaseEdit()) # type:ignore
 
         self.case_return = self._to_dash
 
@@ -44,7 +48,12 @@ class DetectiveMode(Mode):
         # View cases and case details
         self.view_cases_view.back_requested.connect(self._to_dash)
         self.view_cases_view.see_case_details_requested.connect(self._to_view_case_details)
+        self.view_cases_view.edit_case_requested.connect(self._to_edit_case)
         self.case_details_view.back_requested.connect(lambda: self.case_return())
+
+        # Open or edit a case
+        self.edit_case_view.cancel_requested.connect(lambda: self.case_return())
+        self.edit_case_view.submit_requested.connect(self._save_case)
 
         # Create suspect
         self.create_suspect_view.cancel_requested.connect(self._to_dash)
@@ -59,20 +68,37 @@ class DetectiveMode(Mode):
         self.show(self.dashboard_view)
 
     def _to_view_cases(self):
-        # TODO: Fill the case list from the database
+        self.view_cases_view.set_cases([])  # TODO: pass the real case rows from the database
         self.show(self.view_cases_view)
 
     def _to_view_case_details(self, case):
         self.case_return = self._to_view_cases
+        self.case_details_view.clear_case()  # TODO: fill with the selected case
         self.case_details_view.set_editable(False)
         self.show(self.case_details_view)
 
     def _to_open_case(self):
+        # Opening a new case uses the edit screen in Open mode.
         self.case_return = self._to_dash
-        self.case_details_view.set_editable(True)
-        self.show(self.case_details_view)
+        self.edit_case_view.set_mode(CaseMode.OPEN)
+        self.edit_case_view.set_case_info("", "", dt.datetime.now())
+        self.edit_case_view.set_case_files([])
+        self.edit_case_view.set_version_info(None)
+        self.show(self.edit_case_view)
+
+    def _to_edit_case(self, case):
+        # Editing an existing case uses the edit screen in Edit mode.
+        self.case_return = self._to_view_cases
+        self.edit_case_view.set_mode(CaseMode.EDIT)
+        # TODO: fill codename, time, files and version from the selected case
+        self.show(self.edit_case_view)
+
+    def _save_case(self, data):
+        # TODO: Save the case (open or edit) to the database
+        self._to_dash()
 
     def _to_create_suspect(self):
+        self.create_suspect_view.clear_form()
         self.show(self.create_suspect_view)
 
     def _save_suspect(self, data):
@@ -80,10 +106,9 @@ class DetectiveMode(Mode):
         self._to_dash()
 
     def _to_review_case_request(self):
-        # TODO: Fill the review screen with the request's details
+        self.review_case_request_view.clear_request()  # TODO: fill with the selected request
         self.show(self.review_case_request_view)
 
     def _accept_case_request(self, case_id, version):
         # TODO: Save the accepted case to the database
         self._to_dash()
-

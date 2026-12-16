@@ -14,7 +14,8 @@ def create_staff_table():
             Name TEXT NOT NULL,
             Title TEXT NOT NULL,
             PasswordHash TEXT NOT NULL,
-            RegistrationStatus TEXT NOT NULL
+            RegistrationStatus TEXT NOT NULL,
+            CreatedAt TEXT
         )
     """)
   conn.commit()

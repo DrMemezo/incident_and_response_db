@@ -78,6 +78,15 @@ class ReviewCaseRequest(QMainWindow):
     # ------------------------------------------------------------------
     # Editable header fields
     # ------------------------------------------------------------------
+    def clear_request(self) -> None:
+        """Empty every field. Used before a request is loaded, so no sample data shows."""
+        self.set_codename("")
+        self.set_incident_time("")
+        self.set_filed_by("")
+        self.clear_suspects()
+        self.set_case_files([])
+        self.hide_workload_message()
+
     def set_codename(self, codename: str) -> None:
         self.lblCodename.setText(codename)
 

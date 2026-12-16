@@ -143,6 +143,21 @@ class CaseDetails(QMainWindow):
         self.lstCaseFiles.itemDoubleClicked.connect(
             lambda item: open_with_default_app(Path(item.data(FILE_PATH_ROLE)), self)
         )
+    def clear_case(self) -> None:
+        """Empty every field. Used before a case is loaded, so no sample data shows."""
+        self.lblTitle.setText("")
+        self.lblCodenameSubcode.setText("")
+        self.lblCodename.setText("")
+        self.lblIncidentTime.setText("")
+        self.lblVersion.setText("")
+        self.lblStatus.setText("")
+        self.lblFiledBy.setText("")
+        self.lblUpdated.setText("")
+        self.set_detectives([])
+        self.set_suspects([])
+        self.set_updates([])
+        self.set_case_files([])
+
     def set_editable(self, editable: bool) -> None:
         """Switch between the editable and read-only versions of the view.
 

@@ -2,13 +2,12 @@ from src.utils import DATABASE_DIR, get_pass_hash, PENDING, ACCEPTED, REJECTED
 import sqlite3
 
 def get_pending_reg_requests():
-    """ Returns a list of Name, Title tuples NO TIMES YET"""
+    """ Returns a list of (Name, Title, CreatedAt) tuples. CreatedAt may be None for old rows"""
     with sqlite3.connect(DATABASE_DIR) as conn:
         cursor = conn.cursor()
 
-        # TODO: Get registration times as well
         cursor.execute(""" 
-            SELECT Name, Title FROM Staff WHERE RegistrationStatus = ?
+            SELECT Name, Title, CreatedAt FROM Staff WHERE RegistrationStatus = ?
         """, (PENDING,))
 
         if (x := cursor.fetchall()):

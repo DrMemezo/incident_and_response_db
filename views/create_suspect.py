@@ -115,6 +115,15 @@ class CreateSuspect(QMainWindow):
         self.btnUploadImage.clicked.connect(self._on_upload_image)
         self.btnSubmit.clicked.connect(self._on_submit)
 
+    def clear_form(self) -> None:
+        """Empty every field. Used when the form opens, so no sample data shows."""
+        self.set_codename("")
+        self.set_guilty(False)
+        self.set_unapprehendable(False)
+        self.set_description("")
+        self.set_photo(None)
+        self.set_linked_cases([])
+
     def set_codename(self, codename: str) -> None:
         self.edtCodename.setText(codename)
 
