@@ -60,7 +60,7 @@ class ReviewCaseRequest(QMainWindow):
 
     back_requested = pyqtSignal()
     decline_requested = pyqtSignal()
-    accept_case_requested = pyqtSignal(object, int)  # (case_id, version)
+    accept_case_requested = pyqtSignal(object, object)  # (case_id, version such as "1.1")
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)

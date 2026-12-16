@@ -1,6 +1,7 @@
 import datetime as dt
+import sqlite3
 
-from PyQt6.QtWidgets import QStackedWidget
+from PyQt6.QtWidgets import QStackedWidget, QMessageBox, QTableWidget, QTableWidgetItem
 
 from src.mode_base import Mode
 from PyQt6.QtCore import pyqtSignal
@@ -15,6 +16,9 @@ from views.review_case_requests import ReviewCaseRequest
 from views.assign_case import AssignCase
 from views.resolve_case import ResolveCase
 from views.edit_case import CaseEdit, CaseMode
+from src.database.case_requests import (
+    submit_new_case, submit_case_change, pending_drafts, approve_case, decline_case,
+)
 
 from src.database.chiefFunc import *
 from datetime import datetime
@@ -87,7 +91,7 @@ class ChiefMode(Mode):
         self.requests_inbox_view.back_requested.connect(self._to_dash)
         self.requests_inbox_view.review_requested.connect(self._to_review_case_request)
         self.review_case_request_view.back_requested.connect(self._to_requests_inbox)
-        self.review_case_request_view.decline_requested.connect(self._to_requests_inbox)
+        self.review_case_request_view.decline_requested.connect(self._decline_case_request)
         self.review_case_request_view.accept_case_requested.connect(self._accept_case_request)
 
         # Assign case
@@ -153,7 +157,19 @@ class ChiefMode(Mode):
         self.show(self.edit_case_view)
 
     def _save_case(self, data):
-        # TODO: Save the case (open or edit) to the database
+        # A new case has no id yet (case_id is ""/0). Edits keep their id.
+        files = [str(f) for f in data.case_files]
+        try:
+            if data.case_id in ("", 0, None):
+                submit_new_case(data.codename, data.time_of_incident, self.id,
+                                data.change_summary, files)
+            else:
+                submit_case_change(data.case_id, 1,  # TODO: use the case's real major version
+                                   data.codename, data.time_of_incident, self.id,
+                                   data.change_summary, files)
+        except sqlite3.IntegrityError:
+            QMessageBox.warning(self.edit_case_view, "Case", "A case with this codename already exists.")
+            return
         self._to_dash()
 
     def _to_create_suspect(self):
@@ -165,15 +181,63 @@ class ChiefMode(Mode):
         self._to_dash()
 
     def _to_requests_inbox(self):
-        # TODO: Fill the inbox from the database
+        self._fill_inbox()
         self.show(self.requests_inbox_view)
 
+    def _fill_inbox(self):
+        new_cases, changes = pending_drafts()
+        for table_name in ("tblNewCases", "tblCaseChanges"):
+            self.requests_inbox_view.clear_requests(table_name)
+
+        for draft in new_cases:
+            self._add_inbox_row("tblNewCases", {
+                "Codename": draft["codename"],
+                "Submitted": "",  # TODO: store the submit time in the draft
+            })
+        for draft in changes:
+            self._add_inbox_row("tblCaseChanges", {
+                "Case ID": f"{draft['case_id']:04d}",
+                "Codename": draft["codename"],
+                "Current version": "",  # TODO: read the approved version
+                "Pending versions": draft["version"],
+                "Latest from": str(draft["staff_id"]),  # TODO: show the staff name
+            })
+
+    def _add_inbox_row(self, table_name, values_by_header):
+        # Put each value under the column whose header matches its name.
+        table = self.requests_inbox_view.findChild(QTableWidget, table_name)
+        values = [values_by_header.get(table.horizontalHeaderItem(c).text(), "")
+                  for c in range(table.columnCount())]
+        self.requests_inbox_view.add_request(table_name, values)
+
     def _to_review_case_request(self, row):
-        self.review_case_request_view.clear_request()  # TODO: fill with the selected request
+        new_cases, changes = pending_drafts()
+        if row.table == "tblNewCases":
+            matches = [d for d in new_cases if d["codename"] == row.fields.get("Codename")]
+        else:
+            matches = [d for d in changes if f"{d['case_id']:04d}" == row.fields.get("Case ID")]
+        if not matches:
+            QMessageBox.warning(self.requests_inbox_view, "Request", "This request is no longer pending.")
+            return
+        draft = matches[-1]  # the newest version
+
+        self._open_draft = draft  # Accept and Decline act on this draft
+        self.review_case_request_view.clear_request()
+        self.review_case_request_view.set_codename(draft["codename"])
+        self.review_case_request_view.set_incident_time(draft["time_of_incident"])
+        self.review_case_request_view.set_filed_by(str(draft["staff_id"]))  # TODO: show the staff name
+        self.review_case_request_view.set_case_files(draft["files"])
+        self.review_case_request_view.set_case_identity(draft["case_id"], draft["version"])
         self.show(self.review_case_request_view)
 
     def _accept_case_request(self, case_id, version):
-        # TODO: Save the accepted case request to the database
+        approve_case(case_id, str(version))
+        self._to_requests_inbox()
+
+    def _decline_case_request(self):
+        draft = getattr(self, "_open_draft", None)
+        if draft is not None:
+            decline_case(draft["case_id"], draft["version"])
         self._to_requests_inbox()
 
     def _to_assign_case(self):

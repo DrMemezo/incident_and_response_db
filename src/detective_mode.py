@@ -10,6 +10,9 @@ from views.case_details import CaseDetails
 from views.create_suspect import CreateSuspect
 from views.review_case_requests import ReviewCaseRequest
 from views.edit_case import CaseEdit, CaseMode
+from src.database.case_requests import submit_new_case, submit_case_change
+from PyQt6.QtWidgets import QMessageBox
+import sqlite3
 
 
 class DetectiveMode(Mode):
@@ -94,7 +97,19 @@ class DetectiveMode(Mode):
         self.show(self.edit_case_view)
 
     def _save_case(self, data):
-        # TODO: Save the case (open or edit) to the database
+        # Saved as a draft for the chief to accept or decline.
+        files = [str(f) for f in data.case_files]
+        try:
+            if data.case_id in ("", 0, None):
+                submit_new_case(data.codename, data.time_of_incident, self.id,
+                                data.change_summary, files)
+            else:
+                submit_case_change(data.case_id, 1,  # TODO: use the case's real major version
+                                   data.codename, data.time_of_incident, self.id,
+                                   data.change_summary, files)
+        except sqlite3.IntegrityError:
+            QMessageBox.warning(self.edit_case_view, "Case", "A case with this codename already exists.")
+            return
         self._to_dash()
 
     def _to_create_suspect(self):

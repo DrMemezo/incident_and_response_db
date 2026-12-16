@@ -86,3 +86,14 @@ QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 
 /* spin boxes: keep typing area clean, arrows via keyboard / wheel */
 QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 0; border: none; }
+
+/* ---- calendar popup (the date picker opened from QDateTimeEdit) ---- */
+QCalendarWidget { background: #10151a; color: #eaecef; border: 1px solid #2d3640; border-radius: 8px; }
+QCalendarWidget QWidget#qt_calendar_navigationbar { background: #252c37; }
+QCalendarWidget QToolButton { color: #eaecef; background: transparent; border: none; font-weight: 600; padding: 4px 8px; }
+QCalendarWidget QToolButton:hover { background: #2d3640; border-radius: 6px; }
+QCalendarWidget QToolButton::menu-indicator { image: none; }
+QCalendarWidget QMenu { background: #10151a; color: #eaecef; border: 1px solid #2d3640; }
+QCalendarWidget QSpinBox { background: #10151a; color: #eaecef; border: 1px solid #2d3640; border-radius: 6px; }
+QCalendarWidget QAbstractItemView:enabled { background: #10151a; color: #eaecef; selection-background-color: #c3a459; selection-color: #10151a; outline: 0; }
+QCalendarWidget QAbstractItemView:disabled { color: #5b6573; }
