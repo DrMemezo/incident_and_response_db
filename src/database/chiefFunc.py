@@ -2,13 +2,13 @@ from src.utils import DATABASE_DIR, get_pass_hash, PENDING, ACCEPTED, REJECTED
 import sqlite3
 
 def get_pending_reg_requests():
-    """ Returns (Name, Title, CreatedAt) tuples. CreatedAt is None for old rows."""
+    """ Returns (id, Name, Title, CreatedAt) tuples. CreatedAt is None for old rows."""
     with sqlite3.connect(DATABASE_DIR) as conn:
         cursor = conn.cursor()
 
         # Also read when each application was sent.
         cursor.execute(""" 
-            SELECT Name, Title, CreatedAt FROM Staff WHERE RegistrationStatus = ?
+            SELECT id, Name, Title, CreatedAt FROM Staff WHERE RegistrationStatus = ?
         """, (PENDING,))
 
         if (x := cursor.fetchall()):

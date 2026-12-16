@@ -138,8 +138,8 @@ class ChiefMode(Mode):
 
         # Appoint staff.
         self.appoint_view.back_requested.connect(self._to_dash)
-        self.appoint_view.application_accepted.connect(lambda n, r: self._accept_staff(n, r))
-        self.appoint_view.application_rejected.connect(lambda n, r: self._reject_staff(n, r))
+        self.appoint_view.application_accepted.connect(lambda i, n, r: self._accept_staff(i, n, r))
+        self.appoint_view.application_rejected.connect(lambda i, n, r: self._reject_staff(i, n, r))
 
         # View cases and case details.
         self.view_cases_view.back_requested.connect(self._to_dash)
@@ -192,15 +192,13 @@ class ChiefMode(Mode):
     # ---------------------------------------------------------------- staff
 
     # Approve a pending staff member.
-    def _accept_staff(self, name, role):
-        # Approve a pending staff application.
-        staff_id = get_id_by_name(name)
+    def _accept_staff(self, staff_id, name, role):
+        # Approve a pending staff application, by id so same-named applicants stay separate.
         accept_requestChief(staff_id, self.id)  # record this chief as the approver
 
     # Reject a pending staff member.
-    def _reject_staff(self, name, role):
-        # Reject a pending staff application.
-        staff_id = get_id_by_name(name)
+    def _reject_staff(self, staff_id, name, role):
+        # Reject a pending staff application, by id.
         reject_requestChief(staff_id)
 
     # Show pending applications with their dates.
@@ -208,7 +206,7 @@ class ChiefMode(Mode):
         # Show pending applications with their real submit time.
         self.applications = get_pending_reg_requests()
         # Show Unknown for old rows with no time.
-        rows = [(n, r, c if c else "Unknown") for (n, r, c) in self.applications]
+        rows = [(i, n, r, c if c else "Unknown") for (i, n, r, c) in self.applications]
         self.appoint_view.set_applications(rows)
         self.show(self.appoint_view)
 
