@@ -5,8 +5,12 @@
 # data/temp. The chief's inbox lists the drafts, and Accept/Decline move them
 # to data/case_files or delete them.
 
+import datetime as dt
+import json
+import os
 import sqlite3
-from src.utils import DATABASE_DIR
+from src.utils import DATABASE_DIR, TIME_FORMAT
+import src.database.tempStorage_helper as TS
 from src.database.tempStorage_helper import (
     save_temp_version, list_temp_versions, approve_temp_version, reject_temp_version,
 )
@@ -31,15 +35,28 @@ def create_pending_case(codename, time_of_incident) -> int:
     return case_id
 
 
+def _stamp_submitted(draft):
+    """Add the submit time to the draft's draft.json, so the inbox can show it."""
+    if draft is None:
+        return None
+    path = os.path.join(TS.TEMP_DIR, f"case_{draft['case_id']}", f"v{draft['version']}", "draft.json")
+    draft["submitted"] = dt.datetime.now().strftime(TIME_FORMAT)
+    with open(path, "w") as f:
+        json.dump(draft, f, indent=2)
+    return draft
+
+
 def submit_new_case(codename, time_of_incident, staff_id, summary, filepaths):
     """Save a brand-new case for approval."""
     case_id = create_pending_case(codename, time_of_incident)
-    return save_temp_version(case_id, 1, staff_id, codename, time_of_incident, filepaths, summary)
+    draft = save_temp_version(case_id, 1, staff_id, codename, time_of_incident, filepaths, summary)
+    return _stamp_submitted(draft)
 
 
 def submit_case_change(case_id, major_ver, codename, time_of_incident, staff_id, summary, filepaths):
     """Save an edit to an existing case for approval."""
-    return save_temp_version(case_id, major_ver, staff_id, codename, time_of_incident, filepaths, summary)
+    draft = save_temp_version(case_id, major_ver, staff_id, codename, time_of_incident, filepaths, summary)
+    return _stamp_submitted(draft)
 
 
 def pending_drafts():

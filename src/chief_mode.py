@@ -192,7 +192,7 @@ class ChiefMode(Mode):
         for draft in new_cases:
             self._add_inbox_row("tblNewCases", {
                 "Codename": draft["codename"],
-                "Submitted": "",  # TODO: store the submit time in the draft
+                "Submitted": draft.get("submitted", ""),
             })
         for draft in changes:
             self._add_inbox_row("tblCaseChanges", {
@@ -200,7 +200,7 @@ class ChiefMode(Mode):
                 "Codename": draft["codename"],
                 "Current version": "",  # TODO: read the approved version
                 "Pending versions": draft["version"],
-                "Latest from": str(draft["staff_id"]),  # TODO: show the staff name
+                "Latest from": get_staff_name(draft["staff_id"]),
             })
 
     def _add_inbox_row(self, table_name, values_by_header):
@@ -225,7 +225,7 @@ class ChiefMode(Mode):
         self.review_case_request_view.clear_request()
         self.review_case_request_view.set_codename(draft["codename"])
         self.review_case_request_view.set_incident_time(draft["time_of_incident"])
-        self.review_case_request_view.set_filed_by(str(draft["staff_id"]))  # TODO: show the staff name
+        self.review_case_request_view.set_filed_by(get_staff_name(draft["staff_id"]))
         self.review_case_request_view.set_case_files(draft["files"])
         self.review_case_request_view.set_case_identity(draft["case_id"], draft["version"])
         self.show(self.review_case_request_view)
