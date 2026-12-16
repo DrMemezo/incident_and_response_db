@@ -19,9 +19,12 @@ def create_staff_table():
             ApprovedBy INTEGER
         )
     """)
-  # Older databases lack ApprovedBy, so add it if it is missing.
+  # Older databases were made before these columns existed, and
+  # CREATE TABLE IF NOT EXISTS won't add them. Add any that are missing.
   cursor.execute("PRAGMA table_info(Staff)")
-  if "ApprovedBy" not in [row[1] for row in cursor.fetchall()]:
-      cursor.execute("ALTER TABLE Staff ADD COLUMN ApprovedBy INTEGER")
+  existing = [row[1] for row in cursor.fetchall()]
+  for column, column_type in (("CreatedAt", "TEXT"), ("ApprovedBy", "INTEGER")):
+      if column not in existing:
+          cursor.execute(f"ALTER TABLE Staff ADD COLUMN {column} {column_type}")
   conn.commit()
   conn.close()
