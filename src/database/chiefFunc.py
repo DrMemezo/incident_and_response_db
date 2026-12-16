@@ -61,3 +61,13 @@ def closeCaseChief(to_close):
     conn.commit()
     conn.close()
 
+def get_staff_name(staff_id):
+    """Return "Name (Title)" for a staff id, or "Unknown" if there is no such staff."""
+    conn = sqlite3.connect(DATABASE_DIR)
+    cursor = conn.cursor()
+    cursor.execute("SELECT Name, Title FROM Staff WHERE id = ?", (staff_id,))
+    row = cursor.fetchone()
+    conn.close()
+    if row is None:
+        return "Unknown"
+    return f"{row[0]} ({row[1]})"
