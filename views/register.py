@@ -75,8 +75,6 @@ class RegisterWindow(QMainWindow):
             self.edtPassword.setFocus()
             return
 
-        #TODO: If there is any other rule needed to be added add them here
-
         self.edtName.clear()
         self.edtPassword.clear()
 

@@ -16,7 +16,6 @@ from PyQt6.QtWidgets import (
 )
 
 from src.utils import toi_to_str, format_caseid
-# TODO: Make search feature functional
 
 # Resolve the .ui path relative to this file so the script works from any
 # working directory.

@@ -7,6 +7,19 @@ from dataclasses import dataclass
 
 from PyQt6 import uic
 from PyQt6.QtCore import QDateTime, Qt, pyqtSignal
+from PyQt6.QtWidgets import QCalendarWidget
+
+# Dark style for the date picker popup. The .ui stylesheet does not reach it.
+CALENDAR_STYLE = """
+QCalendarWidget { background: #10151a; color: #eaecef; }
+QCalendarWidget QWidget#qt_calendar_navigationbar { background: #252c37; }
+QCalendarWidget QToolButton { color: #eaecef; background: transparent; border: none; font-weight: 600; padding: 4px 8px; }
+QCalendarWidget QToolButton:hover { background: #2d3640; border-radius: 6px; }
+QCalendarWidget QMenu { background: #10151a; color: #eaecef; border: 1px solid #2d3640; }
+QCalendarWidget QSpinBox { background: #10151a; color: #eaecef; border: 1px solid #2d3640; }
+QCalendarWidget QAbstractItemView:enabled { background: #10151a; color: #eaecef; selection-background-color: #c3a459; selection-color: #10151a; }
+QCalendarWidget QAbstractItemView:disabled { color: #5b6573; }
+"""
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QApplication,
@@ -90,6 +103,12 @@ class CaseEdit(QMainWindow):
 
         # The .ui ships with placeholder file names; start from an empty list.
         self.lstCaseFiles.clear()
+
+        # Give the date picker its own dark calendar popup.
+        calendar = QCalendarWidget(self)
+        calendar.setStyleSheet(CALENDAR_STYLE)
+        self.dteIncident.setCalendarPopup(True)
+        self.dteIncident.setCalendarWidget(calendar)
 
         self._connect_signals()
         self._refresh_title()
