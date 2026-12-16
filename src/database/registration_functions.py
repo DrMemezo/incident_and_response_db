@@ -1,5 +1,6 @@
 import sqlite3
-from src.utils import DATABASE_DIR, get_pass_hash, PENDING, ACCEPTED, REJECTED
+import datetime as dt
+from src.utils import DATABASE_DIR, get_pass_hash, PENDING, ACCEPTED, REJECTED, TIME_FORMAT
 
 from typing import Optional
 
@@ -17,14 +18,16 @@ def check_for_same_name(name:str):
 
 def submit_request(name:str, title:str, passw:str):
     """Submits a request for the staff"""
+    # Time of the application, shown on the chief's Appoint screen.
+    created_at = dt.datetime.now().strftime(TIME_FORMAT)
     with sqlite3.connect(DATABASE_DIR) as conn:
         cursor = conn.cursor()
         cursor.execute(
       """
-        INSERT INTO Staff (Name, Title, PasswordHash, RegistrationStatus)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO Staff (Name, Title, PasswordHash, RegistrationStatus, CreatedAt)
+        VALUES (?, ?, ?, ?, ?)
     """,
-      (name, title, get_pass_hash(passw), PENDING),
+      (name, title, get_pass_hash(passw), PENDING, created_at),
     )
 
     conn.commit()

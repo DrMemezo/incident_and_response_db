@@ -3,7 +3,7 @@ from typing import Iterable, Optional, Tuple
 
 
 from PyQt6 import uic
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QApplication,
     QLabel,
@@ -20,8 +20,9 @@ from PyQt6.QtWidgets import (
 from src.utils import UI_DIR
 UI_FILE = UI_DIR / "appoint_v2.ui"
 
-# One table row: (name, role applied for, human-readable submission time).
-ApplicationRow = Tuple[str, str, str]
+# One table row: (staff id, name, role applied for, human-readable submission time).
+# The staff id is hidden in the name cell, so accepting uses the id and not the name.
+ApplicationRow = Tuple[int, str, str, str]
 
 # Column indices in tblApplications - named constants beat "magic numbers".
 COL_NAME = 0
@@ -46,8 +47,8 @@ class AppointWindow(QMainWindow):
     list always shows only applications that are still undecided.
     """
 
-    application_accepted = pyqtSignal(str, str)
-    application_rejected = pyqtSignal(str, str)
+    application_accepted = pyqtSignal(int, str, str)  # staff id, name, role
+    application_rejected = pyqtSignal(int, str, str)  # staff id, name, role
     back_requested = pyqtSignal()
 
     # Type hints for widgets created by ``uic.loadUi`` (auto-complete only).
@@ -103,10 +104,12 @@ class AppointWindow(QMainWindow):
         table.clearContents()  # drop the design-time sample rows
         table.setRowCount(0)
 
-        for name, role, submitted in rows:
+        for staff_id, name, role, submitted in rows:
             row = table.rowCount()
             table.insertRow(row)
-            table.setItem(row, COL_NAME, QTableWidgetItem(name))
+            name_item = QTableWidgetItem(name)
+            name_item.setData(Qt.ItemDataRole.UserRole, staff_id)  # hidden id
+            table.setItem(row, COL_NAME, name_item)
             table.setItem(row, COL_ROLE, QTableWidgetItem(role))
             table.setItem(row, COL_SUBMITTED, QTableWidgetItem(submitted))
 
@@ -140,6 +143,8 @@ class AppointWindow(QMainWindow):
         if row is None:
             return  # buttons are disabled in this case; guard anyway
 
+        name_item = self.tblApplications.item(row, COL_NAME)
+        staff_id = name_item.data(Qt.ItemDataRole.UserRole) if name_item is not None else None
         name = self._cell_text(row, COL_NAME)
         role = self._cell_text(row, COL_ROLE)
 
@@ -155,9 +160,9 @@ class AppointWindow(QMainWindow):
         # screen; then remove it from the pending list.
         if response == QMessageBox.StandardButton.Ok:
             if accepted :
-                self.application_accepted.emit(name, role)
+                self.application_accepted.emit(staff_id, name, role)
             else:
-                self.application_rejected.emit(name, role)
+                self.application_rejected.emit(staff_id, name, role)
 
             self.tblApplications.removeRow(row)
             self._refresh_state()
@@ -177,20 +182,19 @@ class AppointWindow(QMainWindow):
         self.btnReject.setEnabled(has_selection)
 
 
-# TODO: Add a hidden data layer or ID column for ID
 def main() -> None:
     """Preview the window on its own, with simple demo handlers attached."""
     app = QApplication(sys.argv)
     window = AppointWindow()
 
     APPLICATIONS = [
-        ("John", "Warden", "Today, 09:12"),
-        ("Jngle", "Detective", "Yesterday 17:40")
+        (1, "John", "Warden", "Today, 09:12"),
+        (2, "Jngle", "Detective", "Yesterday 17:40")
     ]
     window.set_applications(APPLICATIONS)
 
-    window.application_accepted.connect(lambda n, r: print(f"Accepted: {n} ({r})"))
-    window.application_rejected.connect(lambda n, r: print(f"Rejected: {n} ({r})"))
+    window.application_accepted.connect(lambda i, n, r: print(f"Accepted: {n} ({r}) id={i}"))
+    window.application_rejected.connect(lambda i, n, r: print(f"Rejected: {n} ({r}) id={i}"))
     window.back_requested.connect(lambda: print("Back requested"))
 
     window.show()
